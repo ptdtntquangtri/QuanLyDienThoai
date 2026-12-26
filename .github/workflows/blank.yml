@@ -1,9 +1,9 @@
-name: Build from zip
+name: Build
 
-# Repo chỉ cần: family_guard.zip + file workflow này. Workflow giải nén zip rồi build.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -11,23 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip
-        run: unzip -q family_guard.zip -d app
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
-        working-directory: app
+      - run: flutter analyze
       - run: flutter test
-        working-directory: app
 
   android:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q family_guard.zip -d app
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -37,50 +33,41 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-        working-directory: app
       - run: flutter build apk --release
-        working-directory: app
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
 
   ios:
     needs: test
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q family_guard.zip -d app
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
-        working-directory: app
-      # Chưa ký chứng chỉ Apple: chỉ build kiểm tra.
+      # Chưa ký: tạo bản build kiểm tra. Khi có chứng chỉ Apple, thêm bước ký/xuất IPA.
       - run: flutter build ios --release --no-codesign
-        working-directory: app
       - uses: actions/upload-artifact@v4
         with:
           name: ios-app
-          path: app/build/ios/iphoneos/Runner.app
+          path: build/ios/iphoneos/Runner.app
 
   windows:
     needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: Expand-Archive family_guard.zip -DestinationPath app
-        shell: pwsh
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
-        working-directory: app
       - run: flutter build windows --release
-        working-directory: app
       - uses: actions/upload-artifact@v4
         with:
           name: windows-app
-          path: app/build/windows/x64/runner/Release
+          path: build/windows/x64/runner/Release
