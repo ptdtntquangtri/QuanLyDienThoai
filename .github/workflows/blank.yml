@@ -1,9 +1,8 @@
-name: Build
+name: Build from zip
 
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -11,18 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: unzip -q family_guard_repo.zip -d app || [ $? -eq 1 ]
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
+        working-directory: app
       - run: flutter test
+        working-directory: app
 
   android:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: unzip -q family_guard_repo.zip -d app || [ $? -eq 1 ]
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,41 +35,49 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+        working-directory: app
       - run: flutter build apk --release
+        working-directory: app
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
 
   ios:
     needs: test
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - run: unzip -q family_guard_repo.zip -d app || [ $? -eq 1 ]
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
-      # Chưa ký: tạo bản build kiểm tra. Khi có chứng chỉ Apple, thêm bước ký/xuất IPA.
+        working-directory: app
       - run: flutter build ios --release --no-codesign
+        working-directory: app
       - uses: actions/upload-artifact@v4
         with:
           name: ios-app
-          path: build/ios/iphoneos/Runner.app
+          path: app/build/ios/iphoneos/Runner.app
 
   windows:
     needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - run: Expand-Archive family_guard_repo.zip -DestinationPath app
+        shell: pwsh
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
+        working-directory: app
       - run: flutter build windows --release
+        working-directory: app
       - uses: actions/upload-artifact@v4
         with:
           name: windows-app
-          path: build/windows/x64/runner/Release
+          path: app/build/windows/x64/runner/Release
